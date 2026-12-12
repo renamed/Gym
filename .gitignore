@@ -1,0 +1,30 @@
+# Gradle / build
+build/
+.gradle/
+.kotlin/
+local.properties
+
+# APK gerado pelo build.ps1
+dist/
+*.apk
+*.aab
+
+# Chaves de assinatura (nunca no repositório)
+docker/debug.keystore
+*.keystore
+*.jks
+
+# IDEs
+*.iml
+.idea/
+.vscode/
+captures/
+
+# Claude Code (configurações locais de cada máquina)
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
