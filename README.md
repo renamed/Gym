@@ -10,11 +10,12 @@ App Android para registrar treinos de musculação na academia. Funciona 100% of
   - O peso aceita decimal (`2,5`) e texto curto (`20+2,5`, `6 em cada mão`). O botão `abc`/`123` dentro do campo troca o teclado.
   - Para gráfico e progressão, o app soma os números do texto: `20+2,5` = 22,5 kg.
   - Exercícios unilaterais têm repetições **E** e **D**.
+  - **⏬ Copiar para baixo**: embaixo do número de cada série (menos a última) há um ⏬. Ele copia o peso, o "sem peso" e as repetições (E e D nos unilaterais) daquela série para todas as séries de baixo. As de cima não mudam, e o ✓ não é copiado. Se alguma série de baixo já tem outro valor digitado, o app pergunta antes.
   - Ao abrir um treino, as séries vêm vazias: peso, repetições e "sem peso" não vêm da última vez. O que você fez da última vez aparece no card **Última vez**, acima das séries.
   - Cada exercício tem uma observação opcional e o botão **Pular**. Pulado não conta como falta e não entra na progressão.
   - **sem peso**: opção em cada série para quando você não põe carga (ex.: agachamento só com a barra). A série registra só repetições ("15 reps"). Peso vazio sem essa opção significa "não anotado".
 - **Timer de descanso**: o ✓ de uma série começa um timer de 2 minutos, menos no ✓ que fecha o exercício. Ele aparece numa barra em todas as telas, com **Parar**, **−30s**, **+30s** e **+1min** (os de somar também funcionam depois de zerar; o −30s não passa de 0:00). Quando zera, o celular vibra de forma curta 3 vezes (sem som) e o timer fica em 0:00. Vibra também com o celular bloqueado, no silencioso ou com o app em segundo plano. Para descansar sem marcar série (ex.: trocando de aparelho), toque no ⏱ no topo da tela e use +1min/+30s.
-- **Confirmação**: tudo que apaga algo pergunta antes: "− série", "Concluir" (quando vai apagar séries sem repetições), "Tirar deste dia", "Trocar treino" (quando algum exercício vai sair do dia), apagar treino, remover exercício do plano, importar backup e parar o timer.
+- **Confirmação**: tudo que apaga algo pergunta antes: "− série", "Concluir" (quando vai apagar séries sem repetições), "⏬" (quando vai substituir valores já digitados), "Tirar deste dia", "Trocar treino" (quando algum exercício vai sair do dia), apagar treino, remover exercício do plano, importar backup e parar o timer.
 - **Última vez**: um card em destaque mostra o que você fez da última vez naquele exercício, feito em qualquer dia ou treino.
 - **Subir o peso**: quem decide é você. No exercício, ligue **"Na próxima vez, subir o peso"**. Na próxima vez que fizer esse exercício, aparece o aviso **"↑ Subir o peso"**, e o card do dia mostra o selo. O app não decide isso sozinho.
 - **Histórico**: a aba mostra os dias treinados, do mais recente para o mais antigo. Tocar num dia abre esse dia para ver ou corrigir.
@@ -111,6 +112,7 @@ Repita a instalação com o APK novo. Os dados continuam, porque a chave é a me
 14. **Timer**: num exercício de 3 séries, toque no ✓ da série 1: a barra aparece com 2:00. Volte para *Hoje*: a barra continua contando. Toque em +30s e +1min. Espere zerar: o celular vibra curto 3 vezes e fica em 0:00. +30s volta a contar. Repita com o celular bloqueado: ao zerar, vibra do mesmo jeito. Marque as séries 2 e 3: o ✓ da 3 (que fecha o exercício) não recomeça o timer. Toque em "Parar": a barra some. Toque no ⏱ do topo: a barra aparece em 0:00.
 15. **Dia futuro**: na aba *Hoje*, toque em ›: aparece o treino de amanhã pelo plano, sem botões de registrar e sem abrir exercício. Toque na data e escolha um dia do mês que vem. Toque em "Voltar para hoje": volta para o dia atual.
 16. **Tela ligada**: com o "tempo limite da tela" do celular em 30 s, toque no ✓ de uma série e não toque mais em nada: a tela fica ligada até o timer zerar e depois apaga. Sem timer (ou depois de "Parar"), deixe o app aberto sem tocar: a tela apaga no tempo normal.
+17. **⏬ Copiar para baixo**: num exercício de 4 séries, digite peso e reps na série 1 e toque no ⏬ embaixo do "1": as séries 2, 3 e 4 ficam iguais, sem ✓. Mude a série 3 e toque no ⏬ da série 2: o app pergunta, dizendo que a série 3 será substituída. A série 1 não muda, e a série 4 não tem ⏬.
 
 ## Estrutura
 ```

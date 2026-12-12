@@ -32,6 +32,31 @@ fun setsRemovedByConclude(sets: List<SetLog>): List<SetLog> {
     return if (filled.isEmpty()) emptyList() else empty
 }
 
+/** A série com o peso, o "sem peso" e as repetições (normal ou E/D) de [src]. O ✓ não muda. */
+private fun SetLog.withValuesOf(src: SetLog): SetLog = copy(
+    weightText = src.weightText, weightKg = src.weightKg, noWeight = src.noWeight,
+    reps = src.reps, repsLeft = src.repsLeft, repsRight = src.repsRight,
+)
+
+/** A série tem algo digitado: peso, "sem peso" ou repetições. */
+private fun SetLog.hasValues(): Boolean = weightText.isNotBlank() || noWeight || hasReps()
+
+/** Botão ⏬: as séries abaixo de [fromId], com os valores dela. As de cima não mudam. */
+fun copiedDown(sets: List<SetLog>, fromId: Long): List<SetLog> {
+    val i = sets.indexOfFirst { it.id == fromId }
+    if (i < 0) return emptyList()
+    return sets.drop(i + 1).map { it.withValuesOf(sets[i]) }
+}
+
+/** Séries que o ⏬ substitui: as de baixo que já têm algo digitado diferente da série copiada. */
+fun setsOverwrittenByCopyDown(sets: List<SetLog>, fromId: Long): List<SetLog> {
+    val byId = sets.associateBy { it.id }
+    return copiedDown(sets, fromId).filter { new ->
+        val old = byId.getValue(new.id)
+        old.hasValues() && old != new
+    }
+}
+
 /** Repetições totais (unilateral = esquerda + direita), para o volume. */
 fun SetLog.totalReps(): Int? = reps ?: if (repsLeft == null && repsRight == null) null else (repsLeft ?: 0) + (repsRight ?: 0)
 

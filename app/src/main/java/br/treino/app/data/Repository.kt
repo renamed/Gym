@@ -6,6 +6,7 @@ import br.treino.app.backup.Backup
 import br.treino.app.backup.BackupCodec
 import br.treino.app.domain.LastTime
 import br.treino.app.domain.WeightParser
+import br.treino.app.domain.copiedDown
 import br.treino.app.domain.hasReps
 import br.treino.app.domain.setsRemovedByConclude
 import kotlinx.coroutines.CompletableDeferred
@@ -260,6 +261,11 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope) {
     fun setNoWeight(setId: Long, noWeight: Boolean) = enqueue { dao.setNoWeight(setId, noWeight) }
 
     fun removeSet(setId: Long) = enqueue { dao.deleteSet(setId) }
+
+    /** Botão ⏬: copia peso, "sem peso" e repetições da série para todas as de baixo (o ✓ não). */
+    fun copySetDown(logId: Long, setId: Long) = enqueue {
+        dao.updateSets(copiedDown(dao.setsOnce(logId), setId))
+    }
 
     /**
      * Botão "Concluir": séries com repetições preenchidas viram feitas; séries sem repetições

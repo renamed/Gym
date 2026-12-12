@@ -44,6 +44,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -55,6 +59,7 @@ import br.treino.app.data.LogRow
 import br.treino.app.data.Repository
 import br.treino.app.data.SetLog
 import br.treino.app.domain.label
+import br.treino.app.domain.setsOverwrittenByCopyDown
 import br.treino.app.domain.setsRemovedByConclude
 import br.treino.app.domain.short
 import br.treino.app.domain.startsRest
@@ -85,6 +90,7 @@ fun ExerciseScreen(repo: Repository, logId: Long, onBack: () -> Unit, onHistory:
     }
     var confirmRemove by remember { mutableStateOf<SetLog?>(null) }
     var confirmConclude by remember { mutableStateOf<List<SetLog>>(emptyList()) }
+    var confirmCopy by remember { mutableStateOf<Pair<SetLog, List<SetLog>>?>(null) }
     val focus = LocalFocusManager.current
     val restTimer = LocalRestTimer.current
     val conclude = {
@@ -157,6 +163,16 @@ fun ExerciseScreen(repo: Repository, logId: Long, onBack: () -> Unit, onHistory:
                     unilateral = r.unilateral,
                     enabled = !r.log.skipped,
                     repo = repo,
+                    // ⏬ copia para as séries de baixo; a última não tem.
+                    onCopyDown = if (i == sets.lastIndex) null else {
+                        {
+                            focus.clearFocus()
+                            // Se alguma série de baixo vai perder o que está digitado, pergunta antes.
+                            val overwritten = setsOverwrittenByCopyDown(sets, s.id)
+                            if (overwritten.isEmpty()) repo.copySetDown(logId, s.id)
+                            else confirmCopy = s to overwritten
+                        }
+                    },
                     onDone = { done ->
                         focus.clearFocus()
                         // Descanso de 2 min, menos no ✓ que fecha o exercício.
@@ -253,6 +269,19 @@ fun ExerciseScreen(repo: Repository, logId: Long, onBack: () -> Unit, onHistory:
             onDismiss = { confirmConclude = emptyList() },
         )
     }
+    confirmCopy?.let { (from, overwritten) ->
+        val n = sets.indexOf(from) + 1
+        val numbers = overwritten.map { o -> sets.indexOfFirst { it.id == o.id } + 1 }.filter { it > 0 }
+        val what = if (numbers.size == 1) "A série ${numbers[0]} já tem valores e será substituída."
+        else "As séries ${numbers.joinToString(", ")} já têm valores e serão substituídas."
+        ConfirmDialog(
+            title = "Copiar a série $n para baixo?",
+            text = "$what As séries de baixo ficam com o peso e as repetições da série $n.",
+            confirm = "Copiar",
+            onConfirm = { repo.copySetDown(logId, from.id) },
+            onDismiss = { confirmCopy = null },
+        )
+    }
 }
 
 @Composable
@@ -299,6 +328,7 @@ private fun SetRow(
     unilateral: Boolean,
     enabled: Boolean,
     repo: Repository,
+    onCopyDown: (() -> Unit)?,
     onDone: (Boolean) -> Unit,
 ) {
     // Estado local por série: o campo não "pula" enquanto a gravação vai para o banco.
@@ -310,6 +340,22 @@ private fun SetRow(
     var refocus by remember { mutableIntStateOf(0) }
     val weightFocus = remember { FocusRequester() }
     val focus = LocalFocusManager.current
+
+    // Valores gravados por fora deste campo (o ⏬ de uma série de cima) aparecem aqui.
+    // Só com o campo sem foco: enquanto você digita, vale o que está no campo.
+    var weightFocused by remember { mutableStateOf(false) }
+    var repsFocused by remember { mutableStateOf(false) }
+    var leftFocused by remember { mutableStateOf(false) }
+    var rightFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(set.weightText) {
+        if (!weightFocused && weight != set.weightText) {
+            weight = set.weightText
+            if (weight.any { it.isLetter() }) textMode = true
+        }
+    }
+    LaunchedEffect(set.reps) { if (!repsFocused) reps = set.reps?.toString() ?: "" }
+    LaunchedEffect(set.repsLeft) { if (!leftFocused) left = set.repsLeft?.toString() ?: "" }
+    LaunchedEffect(set.repsRight) { if (!rightFocused) right = set.repsRight?.toString() ?: "" }
 
     LaunchedEffect(refocus) {
         if (refocus > 0) {
@@ -355,17 +401,18 @@ private fun SetRow(
                     keyboardType = if (textMode) KeyboardType.Text else KeyboardType.Decimal,
                     imeAction = ImeAction.Next,
                 ),
-                modifier = Modifier.weight(1.5f).focusRequester(weightFocus),
+                modifier = Modifier.weight(1.5f).focusRequester(weightFocus)
+                    .onFocusChanged { weightFocused = it.isFocused },
             )
             if (unilateral) {
-                RepsField("E", left, enabled, Modifier.weight(0.85f)) { v ->
+                RepsField("E", left, enabled, Modifier.weight(0.85f).onFocusChanged { leftFocused = it.isFocused }) { v ->
                     left = v; repo.updateRepsLeft(set.id, v.toIntOrNull())
                 }
-                RepsField("D", right, enabled, Modifier.weight(0.85f)) { v ->
+                RepsField("D", right, enabled, Modifier.weight(0.85f).onFocusChanged { rightFocused = it.isFocused }) { v ->
                     right = v; repo.updateRepsRight(set.id, v.toIntOrNull())
                 }
             } else {
-                RepsField("reps", reps, enabled, Modifier.weight(1f)) { v ->
+                RepsField("reps", reps, enabled, Modifier.weight(1f).onFocusChanged { repsFocused = it.isFocused }) { v ->
                     reps = v; repo.updateReps(set.id, v.toIntOrNull())
                 }
             }
@@ -378,8 +425,22 @@ private fun SetRow(
                 Icon(Icons.Filled.Check, contentDescription = if (set.done) "Série feita" else "Marcar série como feita")
             }
         }
-        // Opções da série: sem peso (só repetições) e teclado de texto para o peso.
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 28.dp)) {
+        // Embaixo do número: ⏬ copia para as séries de baixo (a última série não tem).
+        // Depois, as opções da série: sem peso (só repetições) e teclado de texto para o peso.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(40.dp)) {
+                if (onCopyDown != null) {
+                    IconButton(
+                        onClick = onCopyDown,
+                        enabled = enabled,
+                        modifier = Modifier.size(40.dp).semantics {
+                            contentDescription = "Copiar peso e repetições para as séries de baixo"
+                        },
+                    ) {
+                        Text("⏬", fontSize = 22.sp)
+                    }
+                }
+            }
             FilterChip(
                 selected = set.noWeight,
                 enabled = enabled,

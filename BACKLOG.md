@@ -288,6 +288,16 @@ ____________________
 4. O botão de bloquear do celular continua funcionando.
 --------------------
 ********************
+🟩 Copiar peso e repetições para as séries de baixo
+********************
+Na tela onde coloco os pesos e as repetições, quero um botão embaixo do número da série que copie o peso e as repetições para as séries abaixo. Eu coloco os valores na primeira série e tenho que copiar pras de baixo. Se o botão estiver na série 1, copia pra todas de baixo; se for na série 2, pra de baixo mas não pra 1, etc. A última série não tem botão. Copia os valores pra baixo apenas.
+____________________
+1. Embaixo do número de cada série há um botão ⏬, menos na última série.
+2. O ⏬ copia o peso, o "sem peso" e as repetições (E e D nos unilaterais) daquela série para todas as séries de baixo. As séries de cima não mudam.
+3. O ✓ não é copiado: cada série de baixo continua feita ou não, como estava.
+4. Se alguma série de baixo já tem outro valor digitado, o app pergunta antes, dizendo quais séries serão substituídas. Se as de baixo estão vazias ou já iguais, copia direto.
+--------------------
+********************
 🔴 Débito: sem testes instrumentados (banco e telas)
 ********************
 Os testes automáticos cobrem só as regras puras (peso em texto, última vez, gráfico de evolução, plano inicial e backup). As consultas do Room e as telas são verificadas só manualmente, pelo roteiro do README, porque um emulador dentro do Docker no Windows não é confiável.

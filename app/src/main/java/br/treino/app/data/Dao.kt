@@ -252,6 +252,9 @@ interface TreinoDao {
     @Query("DELETE FROM set_log WHERE id = :id")
     suspend fun deleteSet(id: Long)
 
+    @Update
+    suspend fun updateSets(l: List<SetLog>)
+
     @Query("UPDATE set_log SET weightText = :text, weightKg = :kg WHERE id = :id")
     suspend fun updateWeight(id: Long, text: String, kg: Double?)
 
