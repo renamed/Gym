@@ -238,7 +238,10 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope) {
 
     fun updateWeight(setId: Long, text: String) = enqueue { dao.updateWeight(setId, text, WeightParser.parse(text)) }
 
-    /** Pesos gravados como texto que precisam de correção, um por um (o conserto automático já passou). */
+    /**
+     * Pesos para corrigir um por um: texto que o conserto automático não resolveu
+     * e séries feitas com o peso vazio (sem "sem peso").
+     */
     fun badWeights(): Flow<List<BadWeightRow>> = dao.badWeights()
 
     /** Na correção um por um: a série passa a ser "sem peso" (para texto sem número, ex.: "elástico"). */

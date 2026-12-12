@@ -54,6 +54,28 @@ fun setsRemovedByConclude(sets: List<SetLog>): List<SetLog> {
     return if (filled.isEmpty()) emptyList() else empty
 }
 
+/** Falta o peso: o campo kg não tem número e "sem peso" não está marcado. */
+fun weightMissing(noWeight: Boolean, weightText: String): Boolean = !noWeight && WeightParser.parse(weightText) == null
+
+fun SetLog.missingWeight(): Boolean = weightMissing(noWeight, weightText)
+
+/**
+ * Séries que impedem o "Concluir": as que vão ficar feitas (já feitas ou com repetições)
+ * e estão sem peso. É preciso informar o peso ou marcar "sem peso".
+ */
+fun setsMissingWeightOnConclude(sets: List<SetLog>): List<SetLog> =
+    sets.filter { (it.done || it.hasReps()) && it.missingWeight() }
+
+/** Seta entre E e D: copia as repetições do lado preenchido para o vazio. */
+enum class SideCopy { LEFT_TO_RIGHT, RIGHT_TO_LEFT }
+
+/** A seta só aparece quando um dos dois (E ou D) está preenchido; os dois ou nenhum = sem seta. */
+fun sideCopy(left: String, right: String): SideCopy? = when {
+    left.isNotEmpty() && right.isEmpty() -> SideCopy.LEFT_TO_RIGHT
+    right.isNotEmpty() && left.isEmpty() -> SideCopy.RIGHT_TO_LEFT
+    else -> null
+}
+
 /** A série com o peso, o "sem peso" e as repetições (normal ou E/D) de [src]. O ✓ não muda. */
 private fun SetLog.withValuesOf(src: SetLog): SetLog = copy(
     weightText = src.weightText, weightKg = src.weightKg, noWeight = src.noWeight,

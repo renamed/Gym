@@ -307,6 +307,24 @@ ____________________
 3. O que não dá para consertar sozinho ("20+2,5", "6 em cada mão") fica fora do gráfico, e o app pergunta um por um: mostra o texto antigo, o exercício, a data e a série, com "Salvar" (peso em kg), "Sem peso" e "Depois" (pergunta de novo na próxima vez que abrir o app).
 --------------------
 ********************
+🔴 Bug: série aceita sem peso informado
+********************
+Não podemos aceitar que o usuário não informe um peso no exercício. Ele precisa informar ou apertar "sem peso". Corrigido na v1.14.0.
+____________________
+1. O ✓ de uma série com o kg vazio (e sem "sem peso") não marca: o campo kg fica vermelho com "Informe o peso ou marque sem peso".
+2. O "Concluir" não conclui se alguma série que ficaria feita (já feita ou com repetições) está sem peso, e diz quais séries são.
+3. Séries antigas já feitas com o peso vazio entram na correção um por um (Salvar / Sem peso / Depois). As vazias são um problema; as "sem peso" são sem peso e ficam como estão.
+--------------------
+********************
+🟩 Copiar repetições para o lado (unilateral)
+********************
+Assim como temos o botão de copiar pra baixo, poderíamos ter um de copiar pro lado em séries unilaterais: um botão seta pra esquerda e um pra direita, que só aparece se um dos 2 for preenchido, de acordo com o preenchimento.
+____________________
+1. Entre os campos E e D aparece uma seta só quando um dos dois está preenchido.
+2. E preenchido e D vazio: → copia as repetições de E para D. D preenchido e E vazio: ← copia de D para E.
+3. Os dois preenchidos ou os dois vazios: sem seta. O espaço da seta fica reservado, para os campos não mudarem de tamanho.
+--------------------
+********************
 🔴 Débito: sem testes instrumentados (banco e telas)
 ********************
 Os testes automáticos cobrem só as regras puras (peso em texto, última vez, gráfico de evolução, plano inicial e backup). As consultas do Room e as telas são verificadas só manualmente, pelo roteiro do README, porque um emulador dentro do Docker no Windows não é confiável.

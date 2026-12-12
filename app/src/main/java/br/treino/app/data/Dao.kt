@@ -52,7 +52,10 @@ data class ExerciseWithLast(
     val lastDate: String?,
 )
 
-/** Uma série com peso que não é só número (texto de antes da v1.13.1), para corrigir. */
+/**
+ * Uma série para corrigir o peso: peso que não é só número (texto de antes da v1.13.1)
+ * ou série feita com o peso vazio sem "sem peso" (antes do peso obrigatório).
+ */
 data class BadWeightRow(
     val setId: Long,
     val weightText: String,
@@ -60,6 +63,9 @@ data class BadWeightRow(
     val date: String,
     /** Número da série no exercício daquele dia (1, 2, 3…). */
     val setNumber: Int,
+    val reps: Int?,
+    val repsLeft: Int?,
+    val repsRight: Int?,
 )
 
 private const val LOG_ROW_SELECT = """
@@ -269,19 +275,23 @@ interface TreinoDao {
     suspend fun setsWithWeight(): List<SetLog>
 
     /**
-     * Séries cujo peso não é só número: tem outro caractere além de dígito, vírgula e ponto,
-     * começa com vírgula/ponto ou tem mais de uma vírgula/ponto.
+     * Séries para corrigir o peso:
+     * - peso que não é só número: tem outro caractere além de dígito, vírgula e ponto,
+     *   começa com vírgula/ponto ou tem mais de uma vírgula/ponto;
+     * - série feita com o peso vazio e sem "sem peso" (o peso é obrigatório).
      */
     @Query(
         """SELECT x.id AS setId, x.weightText AS weightText, e.name AS name, s.date AS date,
              (SELECT COUNT(*) FROM set_log y WHERE y.exerciseLogId = x.exerciseLogId
-                AND (y.idx < x.idx OR (y.idx = x.idx AND y.id < x.id))) + 1 AS setNumber
+                AND (y.idx < x.idx OR (y.idx = x.idx AND y.id < x.id))) + 1 AS setNumber,
+             x.reps AS reps, x.repsLeft AS repsLeft, x.repsRight AS repsRight
            FROM set_log x
            JOIN exercise_log l ON l.id = x.exerciseLogId
            JOIN exercise e ON e.id = l.exerciseId
            JOIN session s ON s.id = l.sessionId
-           WHERE x.weightText != '' AND (x.weightText GLOB '*[^0-9.,]*'
-             OR x.weightText GLOB '[.,]*' OR x.weightText GLOB '*[.,]*[.,]*')
+           WHERE (x.weightText != '' AND (x.weightText GLOB '*[^0-9.,]*'
+                    OR x.weightText GLOB '[.,]*' OR x.weightText GLOB '*[.,]*[.,]*'))
+              OR (x.done = 1 AND x.noWeight = 0 AND x.weightText = '')
            ORDER BY s.date, l.position, l.id, x.idx, x.id"""
     )
     fun badWeights(): Flow<List<BadWeightRow>>

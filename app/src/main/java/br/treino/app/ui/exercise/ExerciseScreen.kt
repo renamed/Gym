@@ -23,6 +23,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconToggleButton
@@ -57,7 +60,11 @@ import br.treino.app.data.Repository
 import br.treino.app.data.SetLog
 import br.treino.app.domain.WeightParser
 import br.treino.app.domain.label
+import br.treino.app.domain.SideCopy
+import br.treino.app.domain.setsMissingWeightOnConclude
 import br.treino.app.domain.setsOverwrittenByCopyDown
+import br.treino.app.domain.sideCopy
+import br.treino.app.domain.weightMissing
 import br.treino.app.domain.setsRemovedByConclude
 import br.treino.app.domain.short
 import br.treino.app.domain.startsRest
@@ -88,6 +95,8 @@ fun ExerciseScreen(repo: Repository, logId: Long, onBack: () -> Unit, onHistory:
     var confirmRemove by remember { mutableStateOf<SetLog?>(null) }
     var confirmConclude by remember { mutableStateOf<List<SetLog>>(emptyList()) }
     var confirmCopy by remember { mutableStateOf<Pair<SetLog, List<SetLog>>?>(null) }
+    var missingWeight by remember { mutableStateOf<List<SetLog>>(emptyList()) }
+    var weightErrorIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     val focus = LocalFocusManager.current
     val restTimer = LocalRestTimer.current
     val conclude = {
@@ -160,6 +169,8 @@ fun ExerciseScreen(repo: Repository, logId: Long, onBack: () -> Unit, onHistory:
                     unilateral = r.unilateral,
                     enabled = !r.log.skipped,
                     repo = repo,
+                    // Concluir bloqueado por falta de peso: a série fica com o campo kg vermelho.
+                    weightErrorRequested = s.id in weightErrorIds,
                     // ⏬ copia para as séries de baixo; a última não tem.
                     onCopyDown = if (i == sets.lastIndex) null else {
                         {
@@ -233,6 +244,13 @@ fun ExerciseScreen(repo: Repository, logId: Long, onBack: () -> Unit, onHistory:
                     "Concluir",
                     onClick = {
                         focus.clearFocus()
+                        // Peso é obrigatório: série que vai ficar feita precisa de peso ou "sem peso".
+                        val missing = if (r.log.skipped) emptyList() else setsMissingWeightOnConclude(sets)
+                        if (missing.isNotEmpty()) {
+                            weightErrorIds = missing.map { it.id }.toSet()
+                            missingWeight = missing
+                            return@BigButton
+                        }
                         // Se o Concluir vai apagar séries sem repetições, pergunta antes.
                         val removed = if (r.log.skipped) emptyList() else setsRemovedByConclude(sets)
                         if (removed.isEmpty()) conclude() else confirmConclude = removed
@@ -264,6 +282,16 @@ fun ExerciseScreen(repo: Repository, logId: Long, onBack: () -> Unit, onHistory:
             confirm = "Concluir",
             onConfirm = { conclude() },
             onDismiss = { confirmConclude = emptyList() },
+        )
+    }
+    if (missingWeight.isNotEmpty()) {
+        val numbers = missingWeight.map { m -> sets.indexOfFirst { it.id == m.id } + 1 }.filter { it > 0 }
+        val where = if (numbers.size == 1) "na série ${numbers[0]}" else "nas séries ${numbers.joinToString(", ")}"
+        AlertDialog(
+            onDismissRequest = { missingWeight = emptyList() },
+            title = { Text("Falta o peso") },
+            text = { Text("Informe o peso ou marque \"sem peso\" $where.") },
+            confirmButton = { TextButton(onClick = { missingWeight = emptyList() }) { Text("OK") } },
         )
     }
     confirmCopy?.let { (from, overwritten) ->
@@ -325,6 +353,7 @@ private fun SetRow(
     unilateral: Boolean,
     enabled: Boolean,
     repo: Repository,
+    weightErrorRequested: Boolean,
     onCopyDown: (() -> Unit)?,
     onDone: (Boolean) -> Unit,
 ) {
@@ -345,6 +374,12 @@ private fun SetRow(
     LaunchedEffect(set.reps) { if (!repsFocused) reps = set.reps?.toString() ?: "" }
     LaunchedEffect(set.repsLeft) { if (!leftFocused) left = set.repsLeft?.toString() ?: "" }
     LaunchedEffect(set.repsRight) { if (!rightFocused) right = set.repsRight?.toString() ?: "" }
+
+    // Peso obrigatório: o ✓ (ou o Concluir) sem peso deixa o campo kg vermelho até informar o peso
+    // ou marcar "sem peso".
+    var weightErrorTapped by remember(set.id) { mutableStateOf(false) }
+    val missing = weightMissing(set.noWeight, weight)
+    val showWeightError = (weightErrorTapped || weightErrorRequested) && missing
 
     val containerColor = if (set.done) MaterialTheme.colorScheme.primaryContainer
     else MaterialTheme.colorScheme.surfaceContainerHigh
@@ -377,6 +412,7 @@ private fun SetRow(
                     repo.updateWeight(set.id, weight)
                 },
                 label = { Text("kg") },
+                isError = showWeightError,
                 enabled = enabled,
                 singleLine = true,
                 textStyle = FieldText,
@@ -386,6 +422,27 @@ private fun SetRow(
             if (unilateral) {
                 RepsField("E", left, enabled, Modifier.weight(0.85f).onFocusChanged { leftFocused = it.isFocused }) { v ->
                     left = v; repo.updateRepsLeft(set.id, v.toIntOrNull())
+                }
+                // Seta entre E e D: só quando um dos dois está preenchido; copia para o vazio.
+                // O espaço fica reservado para os campos não mudarem de tamanho.
+                Box(Modifier.padding(top = 6.dp).width(32.dp), contentAlignment = Alignment.Center) {
+                    when (sideCopy(left, right)) {
+                        SideCopy.LEFT_TO_RIGHT -> IconButton(
+                            onClick = { right = left; repo.updateRepsRight(set.id, left.toIntOrNull()) },
+                            enabled = enabled,
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Copiar E para D")
+                        }
+                        SideCopy.RIGHT_TO_LEFT -> IconButton(
+                            onClick = { left = right; repo.updateRepsLeft(set.id, right.toIntOrNull()) },
+                            enabled = enabled,
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Copiar D para E")
+                        }
+                        null -> {}
+                    }
                 }
                 RepsField("D", right, enabled, Modifier.weight(0.85f).onFocusChanged { rightFocused = it.isFocused }) { v ->
                     right = v; repo.updateRepsRight(set.id, v.toIntOrNull())
@@ -397,7 +454,13 @@ private fun SetRow(
             }
             FilledIconToggleButton(
                 checked = set.done,
-                onCheckedChange = onDone,
+                onCheckedChange = { checked ->
+                    // Sem peso informado (nem "sem peso" marcado), o ✓ não marca a série.
+                    if (checked && missing) {
+                        weightErrorTapped = true
+                        focus.clearFocus()
+                    } else onDone(checked)
+                },
                 enabled = enabled,
                 modifier = Modifier.padding(top = 6.dp).size(56.dp),
             ) {
@@ -428,6 +491,14 @@ private fun SetRow(
                 leadingIcon = if (set.noWeight) {
                     { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 } else null,
+            )
+        }
+        if (showWeightError) {
+            Text(
+                "Informe o peso ou marque \"sem peso\".",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = 48.dp, bottom = 4.dp),
             )
         }
       }

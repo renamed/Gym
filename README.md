@@ -8,7 +8,9 @@ App Android para registrar treinos de musculação na academia. Funciona 100% of
   - Em qualquer dia que não seja hoje, **Voltar para hoje**, logo abaixo da data, volta direto para o dia atual.
 - **Registro**: para cada série, peso + repetições. Ao terminar, toque em **Concluir**: as séries com repetições viram feitas e as que ficaram vazias saem. O ✓ de cada série também marca uma série sozinha.
   - O peso é só número, com vírgula ou ponto decimal (`22,5`). Espaço, letras e `+` são ignorados ao digitar: `22, 5` vira `22,5`.
-  - Pesos antigos gravados como texto (antes da v1.13.1): ao abrir o app, os que só tinham espaço são consertados sozinhos (`22, 5` → `22,5`). Os outros (`20+2,5`, `6 em cada mão`) ficam fora do gráfico até serem corrigidos. O app pergunta um por um, com **Salvar** (o peso em kg), **Sem peso** e **Depois** (pergunta de novo na próxima vez que abrir o app). Vale também para backup antigo importado.
+  - **O peso é obrigatório**: informe o peso ou marque **sem peso**. Sem isso, o ✓ da série não marca (o campo kg fica vermelho com "Informe o peso ou marque sem peso") e o **Concluir** não conclui, dizendo quais séries estão sem peso.
+  - Pesos antigos para corrigir: ao abrir o app, os que só tinham espaço são consertados sozinhos (`22, 5` → `22,5`). O app pergunta um por um os outros pesos em texto (`20+2,5`, `6 em cada mão`) e as séries feitas com o peso vazio, com **Salvar** (o peso em kg), **Sem peso** e **Depois** (pergunta de novo na próxima vez que abrir o app). Até serem corrigidos, ficam fora do gráfico. Backup antigo importado entra na correção na próxima vez que abrir o app.
+  - **Seta E ↔ D** (unilaterais): entre os campos E e D aparece uma seta quando só um dos dois está preenchido. **→** copia as repetições de E para D, e **←** copia de D para E. Com os dois preenchidos ou os dois vazios, não aparece seta.
   - Exercícios unilaterais têm repetições **E** e **D**.
   - **⏬ Copiar para baixo**: embaixo do número de cada série (menos a última) há um ⏬. Ele copia o peso, o "sem peso" e as repetições (E e D nos unilaterais) daquela série para todas as séries de baixo. As de cima não mudam, e o ✓ não é copiado. Se alguma série de baixo já tem outro valor digitado, o app pergunta antes.
   - Ao abrir um treino, as séries vêm vazias: peso, repetições e "sem peso" não vêm da última vez. O que você fez da última vez aparece no card **Última vez**, acima das séries.
@@ -98,8 +100,8 @@ Repita a instalação com o APK novo. Os dados continuam, porque a chave é a me
 ## Roteiro de teste manual
 1. Abra o app: o treino do dia da semana aparece. No domingo aparece "Descanso".
 2. Abra um exercício. Digite peso e reps nas 3 séries e toque em ✓ em cada uma. Volte: o card fica "✓ Feito". Num dia seguinte com o mesmo exercício, as séries vêm vazias e o card "Última vez" mostra o que você fez.
-3. Num exercício, digite `22, 5` no peso: o campo fica `22,5`. Letras e `+` não entram.
-4. Abra um exercício unilateral (ex.: Serrote) e confira os campos E e D.
+3. Num exercício, digite `22, 5` no peso: o campo fica `22,5`. Letras e `+` não entram. Numa série com o peso vazio, toque em ✓: não marca, e o campo kg fica vermelho. Marque "sem peso": o ✓ passa a marcar. Com reps e sem peso numa série, toque em Concluir: aparece "Falta o peso".
+4. Abra um exercício unilateral (ex.: Serrote) e confira os campos E e D. Digite 12 em E: aparece → entre os campos, e tocar nela põe 12 em D. Apague E: aparece ←.
 5. Pule um exercício: o card mostra "Pulado".
 6. Escreva uma observação. Feche e reabra o app: tudo continua lá.
 7. **Juntar**: em *Hoje → + Juntar treino*, escolha "Posterior e panturrilha", desmarque "Panturrilha sentada" e junte. Só os exercícios marcados entram.

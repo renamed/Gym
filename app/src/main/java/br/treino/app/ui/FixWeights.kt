@@ -11,6 +11,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,12 +29,22 @@ import br.treino.app.domain.short
 import java.time.LocalDate
 
 /**
- * Pesos antigos gravados como texto ("6 em cada mão", "20+2,5") que o conserto automático
- * não resolve: o app pergunta um por um. "Depois" volta a perguntar na próxima vez que abrir o app.
+ * Pesos antigos para corrigir, um por um: texto ("6 em cada mão", "20+2,5") que o conserto
+ * automático não resolve e séries feitas com o peso vazio (sem "sem peso").
+ * "Depois" volta a perguntar na próxima vez que abrir o app.
  */
 @Composable
 fun FixWeightsPrompt(repo: Repository) {
-    val bad by remember { repo.badWeights() }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val live by remember { repo.badWeights() }.collectAsStateWithLifecycle(initialValue = null)
+    // A lista é tirada uma vez, ao abrir o app: uma série que fica sem peso enquanto você edita
+    // (ex.: apagou o peso para redigitar) não abre a janela no meio da digitação.
+    var ids by remember { mutableStateOf<Set<Long>?>(null) }
+    LaunchedEffect(live) {
+        val now = live
+        if (ids == null && now != null) ids = now.map { it.setId }.toSet()
+    }
+    val snapshot = ids ?: emptySet()
+    val bad = live.orEmpty().filter { it.setId in snapshot }
     var later by rememberSaveable { mutableStateOf(false) }
     val row = bad.firstOrNull()
     if (row != null && !later) {
@@ -46,6 +57,11 @@ fun FixWeightsPrompt(repo: Repository) {
         )
     }
 }
+
+/** "12 reps" ou "E 12 / D 11", para lembrar qual foi a série. */
+private fun repsLabel(row: BadWeightRow): String =
+    if (row.repsLeft != null || row.repsRight != null) "E ${row.repsLeft ?: "—"} / D ${row.repsRight ?: "—"}"
+    else "${row.reps ?: "—"} reps"
 
 @Composable
 private fun FixWeightDialog(
@@ -63,10 +79,14 @@ private fun FixWeightDialog(
         title = { Text(if (remaining == 1) "Corrigir peso" else "Corrigir peso (faltam $remaining)") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("O peso agora é só número. Este peso foi gravado como texto:")
-                Text("“${row.weightText}”", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                if (row.weightText.isBlank()) {
+                    Text("O peso agora é obrigatório. Esta série foi feita sem peso informado.")
+                } else {
+                    Text("O peso agora é só número. Este peso foi gravado como texto:")
+                    Text("“${row.weightText}”", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
                 Text(
-                    "${row.name} · ${LocalDate.parse(row.date).short()} · série ${row.setNumber}",
+                    "${row.name} · ${LocalDate.parse(row.date).short()} · série ${row.setNumber} · ${repsLabel(row)}",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
