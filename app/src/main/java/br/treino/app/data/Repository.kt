@@ -237,6 +237,34 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope) {
     fun setIncreaseNext(logId: Long, value: Boolean) = enqueue { dao.setIncreaseNext(logId, value) }
 
     fun updateWeight(setId: Long, text: String) = enqueue { dao.updateWeight(setId, text, WeightParser.parse(text)) }
+
+    /** Pesos gravados como texto que precisam de correção, um por um (o conserto automático já passou). */
+    fun badWeights(): Flow<List<BadWeightRow>> = dao.badWeights()
+
+    /** Na correção um por um: a série passa a ser "sem peso" (para texto sem número, ex.: "elástico"). */
+    fun fixWeightAsNoWeight(setId: Long) = enqueue {
+        db.withTransaction {
+            dao.updateWeight(setId, "", null)
+            dao.setNoWeight(setId, true)
+        }
+    }
+
+    /**
+     * O peso é só número desde a v1.13.1. Conserta sozinho o que é simples (espaços: "22, 5" → "22,5").
+     * O resto (letras, "+") fica fora do gráfico até ser corrigido um por um ([badWeights]).
+     * Roda ao abrir o app e depois de importar backup; não muda nada se já está tudo certo.
+     */
+    fun fixWeights() = enqueue { fixWeightsNow() }
+
+    private suspend fun fixWeightsNow() {
+        db.withTransaction {
+            for (s in dao.setsWithWeight()) {
+                val text = WeightParser.autoFix(s.weightText) ?: s.weightText
+                val kg = WeightParser.parse(text)
+                if (text != s.weightText || kg != s.weightKg) dao.updateWeight(s.id, text, kg)
+            }
+        }
+    }
     fun updateReps(setId: Long, reps: Int?) = enqueue { dao.updateReps(setId, reps) }
     fun updateRepsLeft(setId: Long, reps: Int?) = enqueue { dao.updateRepsLeft(setId, reps) }
     fun updateRepsRight(setId: Long, reps: Int?) = enqueue { dao.updateRepsRight(setId, reps) }
@@ -427,5 +455,7 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope) {
             dao.insertLogs(b.exerciseLogs)
             dao.insertSets(b.setLogs)
         }
+        // Backup antigo pode ter peso em texto.
+        fixWeightsNow()
     }
 }

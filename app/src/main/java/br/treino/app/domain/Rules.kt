@@ -6,14 +6,36 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 
-/** Extrai um número do peso em texto livre somando os números: "20+2,5" = 22,5; "6 em cada mão" = 6. */
+/**
+ * O peso é só número: dígitos e no máximo uma vírgula ou ponto ("22", "22,5", "12.5").
+ * "22," (vírgula no fim, enquanto digita) vale 22.
+ */
 object WeightParser {
-    private val number = Regex("""\d+(?:[.,]\d+)?""")
+    private val valid = Regex("""\d+(?:[.,]\d*)?""")
 
-    fun parse(text: String): Double? {
-        val values = number.findAll(text).map { it.value.replace(',', '.').toDouble() }.toList()
-        return if (values.isEmpty()) null else values.sum()
+    fun isValid(text: String): Boolean = valid.matches(text)
+
+    /** "22,5" = 22,5. Peso que não é só número (texto antigo, ex.: "6 em cada mão") = null. */
+    fun parse(text: String): Double? = if (isValid(text)) text.replace(',', '.').toDouble() else null
+
+    /**
+     * Filtro do campo de peso: fica só com dígitos e uma vírgula ou ponto (depois de um dígito).
+     * Espaço, letras e "+" são ignorados: "22, 5" vira "22,5".
+     */
+    fun sanitizeInput(text: String): String {
+        val out = StringBuilder()
+        var sep = false
+        for (c in text) {
+            if (c in '0'..'9') out.append(c)
+            else if ((c == ',' || c == '.') && !sep && out.isNotEmpty()) { out.append(c); sep = true }
+        }
+        return out.take(MAX_WEIGHT_CHARS).toString()
     }
+
+    /** Conserto automático de peso antigo: tira os espaços ("22, 5" → "22,5"). null se não fica só número. */
+    fun autoFix(text: String): String? = text.filterNot { it.isWhitespace() }.takeIf { isValid(it) }
+
+    private const val MAX_WEIGHT_CHARS = 7
 }
 
 

@@ -54,5 +54,6 @@ class TreinoApp : Application() {
         // Primeira coisa da fila: o plano inicial vem antes de qualquer sessão ser criada.
         repo.seedIfNeeded(settings.seeded) { settings.seeded = true }
         repo.concludeExistingOnce(settings.concludedExisting) { settings.concludedExisting = true }
+        repo.fixWeights()
     }
 }

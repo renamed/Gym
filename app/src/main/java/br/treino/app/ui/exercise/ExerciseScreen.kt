@@ -35,15 +35,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,6 +55,7 @@ import br.treino.app.data.LastTimeInfo
 import br.treino.app.data.LogRow
 import br.treino.app.data.Repository
 import br.treino.app.data.SetLog
+import br.treino.app.domain.WeightParser
 import br.treino.app.domain.label
 import br.treino.app.domain.setsOverwrittenByCopyDown
 import br.treino.app.domain.setsRemovedByConclude
@@ -69,7 +67,6 @@ import br.treino.app.ui.components.BigTonalButton
 import br.treino.app.ui.components.ConfirmDialog
 import br.treino.app.ui.components.ScreenScaffold
 import br.treino.app.ui.theme.FieldText
-import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 /** Holder para distinguir "carregando" (null) de "não tem última vez" (info = null). */
@@ -336,9 +333,6 @@ private fun SetRow(
     var reps by remember(set.id) { mutableStateOf(set.reps?.toString() ?: "") }
     var left by remember(set.id) { mutableStateOf(set.repsLeft?.toString() ?: "") }
     var right by remember(set.id) { mutableStateOf(set.repsRight?.toString() ?: "") }
-    var textMode by remember(set.id) { mutableStateOf(set.weightText.any { it.isLetter() }) }
-    var refocus by remember { mutableIntStateOf(0) }
-    val weightFocus = remember { FocusRequester() }
     val focus = LocalFocusManager.current
 
     // Valores gravados por fora deste campo (o ⏬ de uma série de cima) aparecem aqui.
@@ -347,22 +341,10 @@ private fun SetRow(
     var repsFocused by remember { mutableStateOf(false) }
     var leftFocused by remember { mutableStateOf(false) }
     var rightFocused by remember { mutableStateOf(false) }
-    LaunchedEffect(set.weightText) {
-        if (!weightFocused && weight != set.weightText) {
-            weight = set.weightText
-            if (weight.any { it.isLetter() }) textMode = true
-        }
-    }
+    LaunchedEffect(set.weightText) { if (!weightFocused) weight = set.weightText }
     LaunchedEffect(set.reps) { if (!repsFocused) reps = set.reps?.toString() ?: "" }
     LaunchedEffect(set.repsLeft) { if (!leftFocused) left = set.repsLeft?.toString() ?: "" }
     LaunchedEffect(set.repsRight) { if (!rightFocused) right = set.repsRight?.toString() ?: "" }
-
-    LaunchedEffect(refocus) {
-        if (refocus > 0) {
-            delay(80)
-            weightFocus.requestFocus()
-        }
-    }
 
     val containerColor = if (set.done) MaterialTheme.colorScheme.primaryContainer
     else MaterialTheme.colorScheme.surfaceContainerHigh
@@ -390,19 +372,16 @@ private fun SetRow(
             } else OutlinedTextField(
                 value = weight,
                 onValueChange = { v ->
-                    weight = v.take(24)
+                    // Só número: espaço, letras e "+" são ignorados ("22, 5" vira "22,5").
+                    weight = WeightParser.sanitizeInput(v)
                     repo.updateWeight(set.id, weight)
                 },
                 label = { Text("kg") },
                 enabled = enabled,
                 singleLine = true,
                 textStyle = FieldText,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = if (textMode) KeyboardType.Text else KeyboardType.Decimal,
-                    imeAction = ImeAction.Next,
-                ),
-                modifier = Modifier.weight(1.5f).focusRequester(weightFocus)
-                    .onFocusChanged { weightFocused = it.isFocused },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                modifier = Modifier.weight(1.5f).onFocusChanged { weightFocused = it.isFocused },
             )
             if (unilateral) {
                 RepsField("E", left, enabled, Modifier.weight(0.85f).onFocusChanged { leftFocused = it.isFocused }) { v ->
@@ -426,7 +405,7 @@ private fun SetRow(
             }
         }
         // Embaixo do número: ⏬ copia para as séries de baixo (a última série não tem).
-        // Depois, as opções da série: sem peso (só repetições) e teclado de texto para o peso.
+        // Depois, a opção "sem peso" (só repetições).
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(40.dp)) {
                 if (onCopyDown != null) {
@@ -450,14 +429,6 @@ private fun SetRow(
                     { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 } else null,
             )
-            if (!set.noWeight) {
-                FilterChip(
-                    selected = textMode,
-                    enabled = enabled,
-                    onClick = { textMode = !textMode; focus.clearFocus(); refocus++ },
-                    label = { Text("teclado abc") },
-                )
-            }
         }
       }
     }

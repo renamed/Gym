@@ -105,6 +105,7 @@ fun AppNav(app: TreinoApp) {
             }
         }
     }
+    FixWeightsPrompt(app.repo)
 }
 
 private fun NavHostController.goTab(route: String) {

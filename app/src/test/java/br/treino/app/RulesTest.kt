@@ -20,11 +20,30 @@ class WeightParserTest {
     @Test fun inteiro() = assertEquals(20.0, WeightParser.parse("20")!!, 0.0)
     @Test fun decimalComVirgula() = assertEquals(2.5, WeightParser.parse("2,5")!!, 0.0)
     @Test fun decimalComPonto() = assertEquals(12.5, WeightParser.parse("12.5")!!, 0.0)
-    @Test fun pilhaMaisPino() = assertEquals(22.5, WeightParser.parse("20+2,5")!!, 0.0)
-    @Test fun pilhaMaisPinoComEspacos() = assertEquals(22.5, WeightParser.parse(" 20 + 2,5 ")!!, 0.0)
-    @Test fun emCadaMao() = assertEquals(6.0, WeightParser.parse("6 em cada mão")!!, 0.0)
+    @Test fun virgulaNoFimValeOInteiro() = assertEquals(22.0, WeightParser.parse("22,")!!, 0.0)
+
+    // O peso é só número: texto não vale (não soma mais "20+2,5" nem pega o 6 de "6 em cada mão").
+    @Test fun comEspacoNaoVale() = assertNull(WeightParser.parse("22, 5"))
+    @Test fun somaNaoVale() = assertNull(WeightParser.parse("20+2,5"))
+    @Test fun textoNaoVale() = assertNull(WeightParser.parse("6 em cada mão"))
     @Test fun semNumero() = assertNull(WeightParser.parse("elástico"))
+    @Test fun duasVirgulasNaoVale() = assertNull(WeightParser.parse("22,5,5"))
+    @Test fun comecaComVirgulaNaoVale() = assertNull(WeightParser.parse(",5"))
     @Test fun vazio() = assertNull(WeightParser.parse(""))
+
+    // Campo de peso: ignora o que não é número.
+    @Test fun campoIgnoraEspaco() = assertEquals("22,5", WeightParser.sanitizeInput("22, 5"))
+    @Test fun campoIgnoraLetrasEMais() = assertEquals("2025", WeightParser.sanitizeInput("20+2 5kg"))
+    @Test fun campoSoUmaVirgula() = assertEquals("22,55", WeightParser.sanitizeInput("22,5.5"))
+    @Test fun campoNaoComecaComVirgula() = assertEquals("5", WeightParser.sanitizeInput(",5"))
+    @Test fun campoAceitaPonto() = assertEquals("12.5", WeightParser.sanitizeInput("12.5"))
+    @Test fun campoLimiteDeTamanho() = assertEquals("1234567", WeightParser.sanitizeInput("123456789"))
+
+    // Conserto automático dos pesos antigos: só o simples (espaços).
+    @Test fun consertaEspacoDepoisDaVirgula() = assertEquals("22,5", WeightParser.autoFix("22, 5"))
+    @Test fun consertaEspacosNasPontas() = assertEquals("20", WeightParser.autoFix(" 20 "))
+    @Test fun naoConsertaSoma() = assertNull(WeightParser.autoFix("20+2,5"))
+    @Test fun naoConsertaTexto() = assertNull(WeightParser.autoFix("6 em cada mão"))
 }
 
 class HasRepsTest {
@@ -113,6 +132,8 @@ class FormatTest {
 
     @Test fun rotuloSerie() {
         assertEquals("22,5 kg × 12", SetLog(exerciseLogId = 1, idx = 0, weightText = "22,5", reps = 12).label())
+        assertEquals("22 kg × 12", SetLog(exerciseLogId = 1, idx = 0, weightText = "22,", reps = 12).label())
+        // Texto antigo ainda não corrigido aparece como está.
         assertEquals("20+2,5 × 10", SetLog(exerciseLogId = 1, idx = 0, weightText = "20+2,5", reps = 10).label())
         assertEquals("15 reps", SetLog(exerciseLogId = 1, idx = 0, reps = 15, noWeight = true).label())
         assertEquals(

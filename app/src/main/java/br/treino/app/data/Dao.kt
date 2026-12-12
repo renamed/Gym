@@ -52,6 +52,16 @@ data class ExerciseWithLast(
     val lastDate: String?,
 )
 
+/** Uma série com peso que não é só número (texto de antes da v1.13.1), para corrigir. */
+data class BadWeightRow(
+    val setId: Long,
+    val weightText: String,
+    val name: String,
+    val date: String,
+    /** Número da série no exercício daquele dia (1, 2, 3…). */
+    val setNumber: Int,
+)
+
 private const val LOG_ROW_SELECT = """
     SELECT l.*, e.name AS name, e.unilateral AS unilateral, s.date AS date,
       (SELECT COUNT(*) FROM set_log x WHERE x.exerciseLogId = l.id) AS setCount,
@@ -254,6 +264,27 @@ interface TreinoDao {
 
     @Update
     suspend fun updateSets(l: List<SetLog>)
+
+    @Query("SELECT * FROM set_log WHERE weightText != ''")
+    suspend fun setsWithWeight(): List<SetLog>
+
+    /**
+     * Séries cujo peso não é só número: tem outro caractere além de dígito, vírgula e ponto,
+     * começa com vírgula/ponto ou tem mais de uma vírgula/ponto.
+     */
+    @Query(
+        """SELECT x.id AS setId, x.weightText AS weightText, e.name AS name, s.date AS date,
+             (SELECT COUNT(*) FROM set_log y WHERE y.exerciseLogId = x.exerciseLogId
+                AND (y.idx < x.idx OR (y.idx = x.idx AND y.id < x.id))) + 1 AS setNumber
+           FROM set_log x
+           JOIN exercise_log l ON l.id = x.exerciseLogId
+           JOIN exercise e ON e.id = l.exerciseId
+           JOIN session s ON s.id = l.sessionId
+           WHERE x.weightText != '' AND (x.weightText GLOB '*[^0-9.,]*'
+             OR x.weightText GLOB '[.,]*' OR x.weightText GLOB '*[.,]*[.,]*')
+           ORDER BY s.date, l.position, l.id, x.idx, x.id"""
+    )
+    fun badWeights(): Flow<List<BadWeightRow>>
 
     @Query("UPDATE set_log SET weightText = :text, weightKg = :kg WHERE id = :id")
     suspend fun updateWeight(id: Long, text: String, kg: Double?)

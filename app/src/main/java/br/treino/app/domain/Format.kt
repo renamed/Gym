@@ -33,11 +33,11 @@ fun formatNumber(v: Double): String {
     return nf.format(v)
 }
 
-/** Texto do peso como digitado; acrescenta "kg" quando é só um número. */
+/** Peso como digitado, com "kg". Texto antigo que ainda não foi corrigido aparece como está. */
 fun weightLabel(text: String): String {
     val t = text.trim()
     if (t.isEmpty()) return "—"
-    return if (Regex("""\d+(?:[.,]\d+)?""").matches(t)) "$t kg" else t
+    return if (WeightParser.isValid(t)) "${t.trimEnd(',', '.')} kg" else t
 }
 
 /** "22,5 kg × 12" ou "20 kg · E 12 / D 11" */

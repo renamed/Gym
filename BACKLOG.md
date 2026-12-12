@@ -57,12 +57,12 @@ ____________________
 Para cada exercício, quero registrar cada série com peso e repetições, de forma rápida e com uma mão.
 ____________________
 1. A tela do exercício mostra uma linha por série planejada, com campo de peso, campo de repetições e um botão grande "✓".
-2. O peso aceita decimal com vírgula ou ponto (ex.: 2,5) e texto livre curto (ex.: "20+2,5", "6 em cada mão"); abre o teclado numérico e um botão "abc" troca para o teclado de texto.
+2. O peso é só número, com vírgula ou ponto decimal (ex.: 2,5), no teclado numérico. Desde a v1.13.1 não aceita texto (ver bug "Peso com texto deixava o gráfico errado").
 3. Repetições usam teclado numérico.
 4. Só séries feitas contam (histórico, gráfico, progressão). Uma série fica feita pelo ✓ dela ou pelo botão "Concluir" do exercício: "Concluir" marca como feitas as séries com repetições preenchidas e remove as que ficaram sem repetições. Ao atualizar para a v1.3, o app aplica o "Concluir" uma única vez em todos os exercícios já cadastrados (não pulados).
 5. "+ série" e "− série" adicionam/removem séries só na sessão de hoje.
 6. Tudo é salvo automaticamente, sem botão salvar; fechar o app não perde nada.
-7. Para gráfico e progressão, o peso numérico é a soma dos números do texto ("20+2,5" = 22,5; "6 em cada mão" = 6); sem número, a série fica fora do gráfico.
+7. Para gráfico e progressão, vale o número digitado; peso vazio fica fora do gráfico.
 --------------------
 ********************
 🟩 Exercícios unilaterais
@@ -296,6 +296,15 @@ ____________________
 2. O ⏬ copia o peso, o "sem peso" e as repetições (E e D nos unilaterais) daquela série para todas as séries de baixo. As séries de cima não mudam.
 3. O ✓ não é copiado: cada série de baixo continua feita ou não, como estava.
 4. Se alguma série de baixo já tem outro valor digitado, o app pergunta antes, dizendo quais séries serão substituídas. Se as de baixo estão vazias ou já iguais, copia direto.
+--------------------
+********************
+🔴 Bug: peso com texto deixava o gráfico errado
+********************
+O valor do peso não pode ser texto. Eu sem querer escrevi "22, 5" (com espaço), ele aceitou e o gráfico ficou errado (somou 22 + 5 = 27). Corrigido na v1.13.1.
+____________________
+1. O campo de peso aceita só dígitos e uma vírgula ou ponto; espaço, letras e "+" são ignorados ao digitar ("22, 5" vira "22,5"). O botão "teclado abc" saiu.
+2. Pesos antigos gravados como texto: ao abrir o app (e ao importar backup), o que é simples (espaço) é consertado sozinho ("22, 5" → "22,5") e o gráfico é recalculado.
+3. O que não dá para consertar sozinho ("20+2,5", "6 em cada mão") fica fora do gráfico, e o app pergunta um por um: mostra o texto antigo, o exercício, a data e a série, com "Salvar" (peso em kg), "Sem peso" e "Depois" (pergunta de novo na próxima vez que abrir o app).
 --------------------
 ********************
 🔴 Débito: sem testes instrumentados (banco e telas)
